@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>REGIA AD MENTULA CANIS 2026 - TASHUNKA WITKO</title>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root { --accent: #00ffcc; --ui: #1a1a1a; --restream: #ff4500; --gemini: #4285f4; }
+        body, html { margin: 0; padding: 0; height: 100%; background: #0a0a0b; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; color: white; }
+        .main-wrapper { display: flex; flex-direction: column; height: 100vh; padding: 5px; box-sizing: border-box; }
+        .sector { background: #18181b; border: 1px solid #2d2d30; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .header-bar { background: #27272a; padding: 6px 15px; font-size: 11px; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #3f3f46; min-height: 35px; display: flex; justify-content: space-between; align-items: center; }
+        #restream-box { height: 45%; border-top: 3px solid #28a745; min-height: 100px; display: flex; flex-direction: column; }
+        #studio-frame { width: 100%; flex-grow: 1; border: none; background: #000; display: block; }
+        #v-resizer { height: 8px; background: #27272a; cursor: ns-resize; display: flex; align-items: center; justify-content: center; z-index: 10; }
+        #telepro-box { flex-grow: 1; border-top: 3px solid #ff4b4b; background: #000; display: flex; flex-direction: row; }
+        #guests-sidebar { width: 200px; background: #111; border-right: 1px solid #333; display: flex; flex-direction: column; padding: 10px; gap: 5px; overflow-y: auto; }
+        .guest-item { background: #222; padding: 10px; border-radius: 5px; font-size: 11px; display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--gemini); margin-bottom: 5px; }
+        #main-content { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+        #toolbar { background: var(--ui); padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #444; z-index: 1000; flex-wrap: wrap; }
+        #tp-viewport { flex: 1; position: relative; overflow: hidden; background: #000; }
+        #text-display { position: absolute; width: 90%; left: 5%; font-size: 50px; text-align: center; text-shadow: 4px 4px 2px #000; line-height: 1.5; outline: none; top: 50%; transition: none; }
+        #text-display[contenteditable="true"] { top: 0 !important; text-align: left; padding: 40px; height: 100%; overflow-y: auto; background: #050505; text-shadow: none; font-size: 30px; transform: none !important; }
+        #focus-line { position: absolute; top: 50%; width: 100%; height: 110px; transform: translateY(-50%); border-top: 3px solid var(--accent); border-bottom: 3px solid var(--accent); background: rgba(0, 255, 204, 0.15); pointer-events: none; z-index: 5; }
+        .btn-mini { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; color: white; text-transform: uppercase; background: #333; }
+        input, select { background: #000; color: #fff; border: 1px solid #555; padding: 5px; border-radius: 4px; font-size: 11px; outline: none; }
+        #chat-sidebar { width: 250px; border-left: 2px solid #444; display: none; flex-direction: column; background: #111; }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+    <div class="sector" id="restream-box">
+        <div class="header-bar">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <span>📹 MONITOR STUDIO</span>
+                <div id="timer-display" style="font-family:monospace; font-size:18px; color:var(--accent);">00:00:00</div>
+                <button class="btn-mini" onclick="toggleTimer()">▶/⏸</button>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <button class="btn-mini" style="background: var(--restream);" onclick="window.open('https://restream.io/login','ctrlRoom','width=1200,height=800')">Control Room</button>
+                <button class="btn-mini" style="background: #28a745;" onclick="syncStudio()">Sync Studio</button>
+                <button class="btn-mini" style="background: #9146ff;" onclick="window.open('https://www.twitch.tv/popout/OtakuSiculo/chat','','width=400,height=600')">Otaku Siculo</button>
+                <button class="btn-mini" style="background: #00ebff; color:#000;" onclick="window.open('https://www.twitch.tv/popout/AdMentulaCanis/chat','','width=400,height=600')">Ad Mentula Canis</button>
+                <button class="btn-mini" style="background: var(--gemini);" onclick="openGemini()">✨ GEMINI AI</button>
+            </div>
+        </div>
+        <iframe id="studio-frame" src="about:blank" allow="camera;microphone;fullscreen"></iframe>
+    </div>
+    <div id="v-resizer"></div>
+    <div class="sector" id="telepro-box">
+        <div id="guests-sidebar">
+            <div style="font-size: 10px; color: #666; margin-bottom: 5px;">👥 ATTORI IN SCENA</div>
+            <div id="guest-list"></div>
+        </div>
+        <div id="main-content">
+            <div id="toolbar">
+                <div id="status-light" style="width:12px;height:12px;border-radius:50%;background:#f44;"></div>
+                <input type="text" id="uName" value="Mac" style="width:70px" onchange="updateGuestList()">
+                <div id="my-id" style="font-size:10px; cursor:pointer; background:#111; padding:6px; border:1px solid var(--accent); color:var(--accent); border-radius:4px;" onclick="copyID()">MIO ID: ...</div>
+                <input type="text" id="extID" placeholder="ID OSPITE" style="width:100px; border-color:#ff4b4b;">
+                <button class="btn-mini" onclick="connectExternal()" style="background:#ff4b4b;">CONNETTI</button>
+                <button class="btn-mini" onclick="toggleMode()" id="btnEdit">EDIT</button>
+                <button class="btn-mini" onclick="moveText(100)">▲</button>
+                <button class="btn-mini" onclick="handleControl('PLAY')" id="btnPlay">PLAY</button>
+                <button class="btn-mini" onclick="handleControl('STOP')">STOP</button>
+                <button class="btn-mini" onclick="moveText(-100)">▼</button>
+                <input type="range" id="speed" min="0" max="10" step="0.1" value="2" style="width:50px">
+                <button class="btn-mini" onclick="document.getElementById('fileInput').click()" style="background:#444;">FILE</button>
+                <input type="file" id="fileInput" hidden accept=".txt">
+                <button id="btnChat" class="btn-mini" style="background:#ffc107; color:#000;" onclick="toggleChat()">CHAT</button>
+                <button class="btn-mini" onclick="sendFullSync()" style="background:#007bff;">SYNC</button>
+            </div>
+            <div id="tp-viewport">
+                <div id="focus-line"></div>
+                <div id="text-display" contenteditable="false">Plancia di comando ripristinata, Capitano. Otaku Siculo e Ad Mentula Canis sono online.</div>
+            </div>
+        </div>
+        <div id="chat-sidebar">
+            <div class="header-bar" id="chat-handle" style="cursor:move;"><span>CHAT</span><button onclick="toggleChat()" style="background:none;border:none;color:#f44;cursor:pointer;">✖</button></div>
+            <div id="chatMessages" style="flex:1; overflow-y:auto; padding:10px; font-size:13px;"></div>
+            <input type="text" id="chatInput" style="background:#000; border:none; border-top:1px solid #444; color:#fff; padding:10px;" onkeydown="if(event.key==='Enter') sendInternalMsg()">
+        </div>
+    </div>
+</div>
+<script>
+    const disp = document.getElementById('text-display'), spdIn = document.getElementById('speed'), frame = document.getElementById('studio-frame'), chatSide = document.getElementById('chat-sidebar'), myIdBox = document.getElementById('my-id');
+    let scrollPos = 0, anim = null, isEdit = false, currentID = "", peer = new Peer(), connections = [];
+    function updateGuestList() {
+        const list = document.getElementById('guest-list'); list.innerHTML = "";
+        const myNick = document.getElementById('uName').value || "IO (Regia)"; addGuestUI("LOCAL", myNick, true);
+        const uniquePeers = new Map(); connections.forEach(c => { if(c.open) uniquePeers.set(c.peer, c); });
+        uniquePeers.forEach((conn) => addGuestUI(conn.peer, conn.metadata?.nick || 'Ospite', false));
+    }
+    function addGuestUI(id, nick, isLocal) {
+        const div = document.createElement('div'); div.className = 'guest-item';
+        div.innerHTML = `<span style="color:var(--accent); font-weight:bold;">${nick}</span>
+            <select onchange="assignColor('${id}', this.value, ${isLocal})">
+                <option value="white">Colore...</option>
+                <option value="#00ffcc">Verde Acqua</option>
+                <option value="#ff4b4b">Rosso</option>
+                <option value="#ffff00">Giallo</option>
+            </select>`;
+        document.getElementById('guest-list').appendChild(div);
+    }
+    function assignColor(id, color, isLocal) {
+        if(isLocal) { document.getElementById('uName').style.color = color; document.getElementById('uName').style.borderColor = color; }
+        else { const t = connections.find(c => c.peer === id); if(t) t.send({ type: 'COLOR_CHANGE', val: color }); }
+    }
+    peer.on('open', id => { currentID = id; myIdBox.innerText = "MIO ID: " + id; updateGuestList(); });
+    peer.on('connection', conn => {
+        conn.on('data', d => {
+            if(d.type === 'NICK') { conn.metadata = { nick: d.val }; updateGuestList(); }
+            if(d.type === 'chat') addMsg(d.u, d.m);
+            if(d.type === 'move' && !isEdit) { scrollPos += d.val; updateUI(); }
+        });
+        conn.on('close', () => { connections = connections.filter(c => c.peer !== conn.peer); updateGuestList(); });
+        connections.push(conn); document.getElementById('status-light').style.background = "#0f0"; updateGuestList();
+    });
+    function connectExternal() {
+        const target = document.getElementById('extID').value; if(!target) return;
+        const conn = peer.connect(target);
+        conn.on('open', () => { 
+            connections.push(conn); document.getElementById('status-light').style.background = "#0fc";
+            conn.send({type:'NICK', val: document.getElementById('uName').value}); updateGuestList();
+        });
+    }
+    document.getElementById('fileInput').onchange = (e) => {
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader(); reader.onload = (v) => { disp.innerText = v.target.result; sendFullSync(); }; reader.readAsText(file);
+    };
+    function sendFullSync() { connections.forEach(c => { if(c.open) c.send({ type: 'full', text: disp.innerText }); }); }
+    function toggleMode() { isEdit = !isEdit; disp.contentEditable = isEdit; document.getElementById('btnEdit').innerText = isEdit ? "SALVA" : "EDIT"; if(!isEdit) { scrollPos = 0; updateUI(); sendFullSync(); } }
+    function updateUI() { if(!isEdit) disp.style.top = `calc(50% + ${scrollPos}px)`; }
+    function moveText(v) { scrollPos += v; updateUI(); connections.forEach(c => { if(c.open) c.send({ type: 'move', val: v }); }); }
+    function handleControl(act, spd, fromExt = false) { if(spd) spdIn.value = spd; if(act==='PLAY' && !anim) loop(); else if(act==='STOP') { cancelAnimationFrame(anim); anim=null; } else if(act==='RESET') { scrollPos=0; updateUI(); cancelAnimationFrame(anim); anim=null; } if(!fromExt) connections.forEach(c => { if(c.open) c.send({ type: 'cmd', act: act, spd: spdIn.value }); }); }
+    function loop() { if(!isEdit) { scrollPos -= parseFloat(spdIn.value); updateUI(); connections.forEach(c => { if(c.open) c.send({ type: 'scroll', val: scrollPos }); }); anim = requestAnimationFrame(loop); } }
+    function copyID() { navigator.clipboard.writeText(currentID); alert("ID Copiato!"); }
+    function toggleChat() { chatSide.style.display = (chatSide.style.display==='flex')?'none':'flex'; }
+    function addMsg(u, m) { const a = document.getElementById('chatMessages'); a.innerHTML += `<div><b>${u}:</b> ${m}</div>`; a.scrollTop = a.scrollHeight; }
+    function sendInternalMsg() { const i = document.getElementById('chatInput'); if(!i.value.trim()) return; addMsg("IO", i.value); connections.forEach(c => { if(c.open) c.send({ type:'chat', u: document.getElementById('uName').value, m: i.value }); }); i.value = ""; }
+    function openGemini() { window.open('https://gemini.google.com/app', 'geminiWindow', 'width=500,height=800'); }
+    async function syncStudio() { const link = await navigator.clipboard.readText(); if(link.includes("studio")) { frame.src = link; connections.forEach(c => { if(c.open) c.send({ type:'STUDIO_LINK', url: link }); }); } }
+    let timerInt, secs = 0;
+    function toggleTimer() { if(timerInt) { clearInterval(timerInt); timerInt=null; } else { timerInt = setInterval(()=>{ secs++; let h=Math.floor(secs/3600).toString().padStart(2,'0'), m=Math.floor((secs%3600)/60).toString().padStart(2,'0'), s=(secs%60).toString().padStart(2,'0'); document.getElementById('timer-display').innerText=`${h}:${m}:${s}`; },1000); } }
+    let isResizing = false; document.getElementById('v-resizer').onmousedown = () => isResizing = true;
+    document.onmousemove = (e) => { if(isResizing) { let h = e.clientY; if(h>100 && h<window.innerHeight-100) document.getElementById('restream-box').style.height = h+'px'; } };
+    document.onmouseup = () => isResizing = false;
+</script>
+</body>
+</html>

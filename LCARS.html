@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mac FIRE EAGLE | Digital Frontier</title>
+    <style>
+        :root {
+            --trek-orange: #ff9900;
+            --trek-purple: #cc99cc;
+            --trek-blue: #99ccff;
+            --bg-color: #000000;
+            --text-color: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        /* Avatar Stile LCARS */
+        .profile-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--trek-orange);
+            margin-bottom: 15px;
+            object-fit: cover;
+            box-shadow: 0 0 15px var(--trek-orange);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--trek-blue);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--trek-purple);
+            margin-bottom: 30px;
+            font-family: monospace;
+        }
+
+        /* Pulsanti Stile Interfaccia Stellare */
+        .link-card {
+            display: block;
+            background: rgba(153, 204, 255, 0.1);
+            border: 2px solid var(--trek-blue);
+            color: var(--text-color);
+            text-decoration: none;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 30px 5px 30px 5px; /* Taglio asimmetrico Trek */
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .link-card:hover {
+            background: var(--trek-blue);
+            color: #000;
+            transform: scale(1.03);
+            box-shadow: 0 0 20px var(--trek-blue);
+        }
+
+        .link-card::before {
+            content: ">>";
+            position: absolute;
+            left: 15px;
+            opacity: 0.5;
+        }
+
+        /* Footer Retro-Tech */
+        .footer {
+            margin-top: 40px;
+            font-size: 0.7rem;
+            color: #555;
+            border-top: 1px solid #333;
+            padding-top: 20px;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 5px var(--trek-blue);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <img src="https://via.placeholder.com/150" alt="Sergio Raffaele di Barletta" class="profile-img">
+    <h1 class="glow-text">Mac FIRE EAGLE</h1>
+    <div class="subtitle">Capitano USS Tashunka Witko | Pionere Digitale 1989</div>
+
+    <a href="https://linktr.ee/Mac.FireEagle" class="link-card" target="_blank">PROGETTI & INIZIATIVE</a>
+    <a href="#" class="link-card" style="border-color: var(--trek-orange);">USS TASHUNKA WITKO (NCC-92739)</a>
+    <a href="https://www.starfleetitaly.it/" class="link-card" style="border-color: var(--trek-purple);">SFI - STARFLEET ITALY</a>
+    <a href="#" class="link-card">IRC #ITATREK ARCHIVE</a>
+    <a href="#" class="link-card" style="border-color: var(--trek-orange);">SARGA'S BREAKDANCE 80s</a>
+
+    <div class="footer">
+        <p>SYSTEM: VIDEOTEL / NETSCAPE 2.0 COMPATIBLE</p>
+        <p>COORDINATE: TREVIGLIO GALAXY</p>
+        <p>© 2026 - IN VIAGGIO TRA REALTÀ E GALASSIE LONTANE</p>
+    </div>
+</div>
+
+</body>
+</html>

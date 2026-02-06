@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Ospite-Diretta</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root { --accent: #00ffcc; --ui: #1a1a1a; --restream: #ff4500; }
+        body, html { margin: 0; padding: 0; height: 100%; background: #0a0a0b; font-family: 'Arial Black', sans-serif; overflow: hidden; color: white; }
+        .main-wrapper { display: flex; flex-direction: column; height: 100vh; padding: 5px; box-sizing: border-box; }
+        .sector { background: #18181b; border: 1px solid #2d2d30; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .header-bar { background: #27272a; padding: 6px 15px; font-size: 11px; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #3f3f46; min-height: 35px; display: flex; justify-content: space-between; align-items: center; }
+        #restream-box { height: 45%; border-top: 3px solid var(--restream); }
+        iframe { width: 100%; flex-grow: 1; border: none; background: #000; }
+        #telepro-box { flex-grow: 1; border-top: 3px solid var(--accent); background: #000; display: flex; flex-direction: row; }
+        #main-content { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+        #toolbar { background: var(--ui); padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #444; flex-wrap: wrap; }
+        input { background: #000; color: #fff; border: 1px solid #555; padding: 6px; border-radius: 4px; font-size: 11px; outline: none; }
+        #text-display { position: absolute; width: 90%; left: 5%; font-size: 50px; text-align: center; text-shadow: 4px 4px 2px #000; line-height: 1.5; top: 50%; transition: none; }
+        #focus-line { position: absolute; top: 50%; width: 100%; height: 110px; transform: translateY(-50%); border-top: 3px solid var(--accent); border-bottom: 3px solid var(--accent); background: rgba(0, 255, 204, 0.2); pointer-events: none; z-index: 5; }
+        .btn-mini { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; color: white; text-transform: uppercase; background:#333; }
+        #chat-sidebar { width: 280px; border-left: 2px solid #444; display: none; flex-direction: column; background: #111; }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+    <div class="sector" id="restream-box">
+        <div class="header-bar">
+            <span>📹 LIVE VIDEO</span>
+            <div style="display:flex; gap:6px;">
+                <button class="btn-mini" style="background: #9146ff;" onclick="window.open('https://www.twitch.tv/popout/OtakuSiculo/chat','','width=400,height=600')">Otaku Siculo</button>
+                <button class="btn-mini" style="background: #00ebff; color:#000;" onclick="window.open('https://www.twitch.tv/popout/AdMentulaCanis/chat','','width=400,height=600')">Ad Mentula Canis</button>
+            </div>
+        </div>
+        <iframe id="guest-frame" src="about:blank" allow="camera;microphone;fullscreen"></iframe>
+    </div>
+    <div style="height:6px; background:#27272a;"></div>
+    <div class="sector" id="telepro-box">
+        <div id="main-content">
+            <div id="toolbar">
+                <input type="text" id="nick" placeholder="NICK" style="width:70px" onkeydown="if(event.key==='Enter') sendNick();">
+                <input type="text" id="rID" placeholder="ID REGIA" style="width: 100px;">
+                <button class="btn-mini" onclick="connectToRegia()" id="btnCon" style="background:#007bff;">CONNETTI</button>
+                
+                <button class="btn-mini" onclick="panicSync()" style="background:#ff0000; color:white;">PANICO</button>
+
+                <button class="btn-mini" onclick="moveText(100)">▲</button>
+                <button onclick="handleControl('PLAY')" style="background:#28a745; color:white; border:none; padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold;">PLAY</button>
+                <button onclick="handleControl('STOP')" style="background:#333; color:white; border:none; padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold;">STOP</button>
+                <button class="btn-mini" onclick="moveText(-100)">▼</button>
+                <input type="range" id="speed" min="0" max="10" step="0.1" value="2" style="width:40px">
+                <button class="btn-mini" onclick="document.getElementById('fileInput').click()" style="background:#444;">FILE</button>
+                <input type="file" id="fileInput" hidden accept=".txt">
+                <button id="btnChat" class="btn-mini" style="background:#ffc107; color:#000;" onclick="toggleChat()">CHAT</button>
+                <button class="btn-mini" onclick="sendFullSync()" style="background:#007bff;">SYNC</button>
+            </div>
+            <div style="flex:1; position:relative; overflow:hidden;"><div id="focus-line"></div><div id="text-display">In attesa...</div></div>
+        </div>
+        <div id="chat-sidebar">
+            <div class="header-bar"><span>CHAT</span><button onclick="toggleChat()" style="background:none;border:none;color:#f44;cursor:pointer;">✖</button></div>
+            <div id="chatMessages" style="flex:1;overflow-y:auto;padding:10px;font-size:13px;"></div>
+            <input type="text" id="chatInput" style="background:#000; border:none; border-top:1px solid #444; color:#fff; padding:10px;" onkeydown="if(event.key==='Enter') sendInternalMsg()">
+        </div>
+    </div>
+</div>
+<script>
+    const disp = document.getElementById('text-display'), frame = document.getElementById('guest-frame'), chatSide = document.getElementById('chat-sidebar');
+    let peer = new Peer(), conn, scrollPos = 0, anim = null;
+
+    function handleData(d) { 
+        if(d.type === 'STUDIO_LINK') { frame.src = d.url; } 
+        if(d.type === 'full') disp.innerText = d.text; 
+        if(d.type === 'COLOR_CHANGE') { 
+            const n = document.getElementById('nick');
+            n.style.color = d.val; n.style.borderColor = d.val;
+            document.documentElement.style.setProperty('--accent', d.val);
+        }
+        if(d.type === 'scroll') { scrollPos = d.val; updateUI(); } 
+        if(d.type === 'move') { scrollPos += d.val; updateUI(); } 
+        if(d.type === 'cmd') handleControl(d.act, d.spd); 
+        if(d.type === 'chat') addMsg(d.u, d.m); 
+    }
+
+    peer.on('open', id => { /* console.log(id); */ });
+    peer.on('connection', c => { conn = c; conn.on('data', d => handleData(d)); });
+    
+    function connectToRegia() { 
+        const t = document.getElementById('rID').value; if(!t) return;
+        conn = peer.connect(t);
+        conn.on('open', () => { sendNick(); document.getElementById('btnCon').style.background = "#0fc"; });
+        conn.on('data', d => handleData(d));
+    }
+
+    // FUNZIONE PANICO
+    function panicSync() {
+        if(conn && conn.open) {
+            conn.send({ type: 'REQ_LINK' });
+        } else {
+            alert("Non sei connesso alla Regia!");
+        }
+    }
+
+    function toggleChat() { chatSide.style.display = (chatSide.style.display === 'flex') ? 'none' : 'flex'; }
+    function addMsg(u, m) { const a = document.getElementById('chatMessages'); a.innerHTML += `<div><b>${u}:</b> ${m}</div>`; a.scrollTop = a.scrollHeight; }
+    function sendInternalMsg() { const i = document.getElementById('chatInput'); if(!i.value.trim() || !conn) return; addMsg("IO", i.value); conn.send({ type:'chat', u: document.getElementById('nick').value || "Ospite", m: i.value }); i.value = ""; }
+    function updateUI() { disp.style.top = `calc(50% + ${scrollPos}px)`; }
+    function moveText(v) { scrollPos += v; updateUI(); if(conn) conn.send({type:'move', val: v}); }
+    function handleControl(act, spd) { if(spd) document.getElementById('speed').value = spd; if(act==='PLAY' && !anim) loop(); else if(act==='STOP') { cancelAnimationFrame(anim); anim = null; } else if(act==='RESET') { scrollPos = 0; updateUI(); cancelAnimationFrame(anim); anim = null; } }
+    function loop() { scrollPos -= parseFloat(document.getElementById('speed').value); updateUI(); anim = requestAnimationFrame(loop); }
+    function sendNick() { if(conn) conn.send({type:'NICK', val: document.getElementById('nick').value}); }
+    function sendFullSync() { if(conn) conn.send({type:'full', text: disp.innerText}); }
+    document.getElementById('fileInput').onchange = (e) => { const r = new FileReader(); r.onload = (v) => { disp.innerText = v.target.result; }; r.readAsText(e.target.files[0]); };
+</script>
+</body>
+</html>
